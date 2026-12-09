@@ -229,7 +229,7 @@ async def k_core_help(interaction: discord.Interaction):
     embed.add_field(name="Community", value="/poll · Crea sondaggio\n/announce · Pubblica annuncio (admin)", inline=False)
     embed.add_field(name="Divertimento", value="/dice · Lancia un dado\n/coin · Testa o croce\n/choose · Sceglie tra opzioni\n/magic-8ball · Risposta casuale", inline=False)
     embed.add_field(name="Moderazione", value="/clear · Elimina messaggi\n/lock · Blocca canale\n/unlock · Sblocca canale\n/slowmode · Modalità lenta", inline=False)
-    embed.add_field(name="ORYVEX", value="Usa /help per i comandi editoriali ORYVEX.", inline=False)
+    embed.add_field(name="ORYVEX", value="/setup-oryvex · Configura ORYVEX\n/suggerisci · Invia idea\n/create-oryvex · Crea pubblicazione\n/catalogo-oryvex · Consulta catalogo\n/statistiche-oryvex · Statistiche", inline=False)
     embed.set_footer(text="KYVORA CORE • Powered by KYVORA")
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
