@@ -220,6 +220,146 @@ async def statistiche_oryvex(interaction: discord.Interaction):
     embed.add_field(name="Suggerimenti", value=str(ideas), inline=True)
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
+
+@bot.tree.command(name="kyvora-help", description="Mostra i comandi generali di KYVORA CORE.")
+async def k_core_help(interaction: discord.Interaction):
+    embed = discord.Embed(title="🌌 KYVORA CORE • Comandi", description="Strumenti generali per il tuo server Discord.", color=0x9B59FF)
+    embed.add_field(name="Informazioni", value="/ping · Latenza\n/bot-info · Info sul bot\n/server-info · Info server\n/user-info · Info membro\n/avatar · Mostra avatar", inline=False)
+    embed.add_field(name="Community", value="/poll · Crea sondaggio\n/announce · Pubblica annuncio (admin)", inline=False)
+    embed.add_field(name="Divertimento", value="/dice · Lancia un dado\n/coin · Testa o croce\n/choose · Sceglie tra opzioni\n/magic-8ball · Risposta casuale", inline=False)
+    embed.add_field(name="Moderazione", value="/clear · Elimina messaggi\n/lock · Blocca canale\n/unlock · Sblocca canale\n/slowmode · Modalità lenta", inline=False)
+    embed.add_field(name="ORYVEX", value="Usa /help per i comandi editoriali ORYVEX.", inline=False)
+    embed.set_footer(text="KYVORA CORE • Powered by KYVORA")
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+@bot.tree.command(name="ping", description="Controlla la latenza di KYVORA CORE.")
+async def k_ping(interaction: discord.Interaction):
+    await interaction.response.send_message(f"Pong! Latenza: {round(bot.latency * 1000)} ms", ephemeral=True)
+
+@bot.tree.command(name="bot-info", description="Mostra informazioni su KYVORA CORE.")
+async def k_bot_info(interaction: discord.Interaction):
+    embed = discord.Embed(title="KYVORA CORE", description="Il bot multifunzione dell'ecosistema KYVORA.", color=0x9B59FF)
+    embed.add_field(name="Versione", value="1.1", inline=True)
+    embed.add_field(name="Discord.py", value=discord.__version__, inline=True)
+    embed.add_field(name="Server", value=str(len(bot.guilds)), inline=True)
+    embed.set_footer(text="Sempre con te, sempre più avanti.")
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+@bot.tree.command(name="server-info", description="Mostra informazioni sul server Discord.")
+async def k_server_info(interaction: discord.Interaction):
+    guild = interaction.guild
+    if guild is None:
+        return await interaction.response.send_message("Usa il comando in un server.", ephemeral=True)
+    embed = discord.Embed(title=f"🏰 {guild.name}", color=0x9B59FF)
+    if guild.icon:
+        embed.set_thumbnail(url=guild.icon.url)
+    embed.add_field(name="Membri", value=str(guild.member_count or "N/D"), inline=True)
+    embed.add_field(name="Canali", value=str(len(guild.channels)), inline=True)
+    embed.add_field(name="Ruoli", value=str(len(guild.roles)), inline=True)
+    embed.add_field(name="Creato", value=discord.utils.format_dt(guild.created_at, style="D"), inline=True)
+    embed.add_field(name="Proprietario", value=f"<@{guild.owner_id}>", inline=True)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+@bot.tree.command(name="user-info", description="Mostra informazioni su un membro.")
+@app_commands.describe(membro="Membro da consultare; se omesso, mostro te.")
+async def k_user_info(interaction: discord.Interaction, membro: discord.Member | None = None):
+    membro = membro or interaction.user
+    embed = discord.Embed(title=f"👤 {membro.display_name}", color=0x9B59FF)
+    embed.set_thumbnail(url=membro.display_avatar.url)
+    embed.add_field(name="Account", value=str(membro), inline=True)
+    embed.add_field(name="ID", value=str(membro.id), inline=True)
+    embed.add_field(name="Creato", value=discord.utils.format_dt(membro.created_at, style="D"), inline=False)
+    if membro.joined_at:
+        embed.add_field(name="Entrato nel server", value=discord.utils.format_dt(membro.joined_at, style="D"), inline=False)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+@bot.tree.command(name="avatar", description="Mostra l'avatar di un membro.")
+async def k_avatar(interaction: discord.Interaction, membro: discord.Member | None = None):
+    membro = membro or interaction.user
+    embed = discord.Embed(title=f"Avatar di {membro.display_name}", color=0x9B59FF)
+    embed.set_image(url=membro.display_avatar.url)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+@bot.tree.command(name="poll", description="Crea un sondaggio con due o tre opzioni.")
+@app_commands.describe(domanda="La domanda", opzione_a="Prima opzione", opzione_b="Seconda opzione", opzione_c="Terza opzione facoltativa")
+async def k_poll(interaction: discord.Interaction, domanda: str, opzione_a: str, opzione_b: str, opzione_c: str | None = None):
+    if interaction.guild is None or interaction.channel is None:
+        return await interaction.response.send_message("Usa il comando in un server.", ephemeral=True)
+    options = [opzione_a, opzione_b] + ([opzione_c] if opzione_c else [])
+    emojis = ["🇦", "🇧", "🇨"]
+    embed = discord.Embed(title=f"📊 {domanda[:250]}", color=0x9B59FF)
+    for emoji, option in zip(emojis, options):
+        embed.add_field(name=emoji, value=option[:1024], inline=False)
+    await interaction.response.defer(ephemeral=True)
+    message = await interaction.channel.send(embed=embed)
+    for emoji in emojis[:len(options)]:
+        await message.add_reaction(emoji)
+    await interaction.followup.send("Sondaggio pubblicato!", ephemeral=True)
+
+@bot.tree.command(name="announce", description="Pubblica un annuncio in un canale (admin).")
+@app_commands.checks.has_permissions(administrator=True)
+async def k_announce(interaction: discord.Interaction, canale: discord.TextChannel, titolo: str, testo: str):
+    embed = discord.Embed(title=f"📢 {titolo[:250]}", description=testo[:4000], color=0x9B59FF)
+    await canale.send(embed=embed)
+    await interaction.response.send_message(f"Annuncio pubblicato in {canale.mention}.", ephemeral=True)
+
+@bot.tree.command(name="dice", description="Lancia un dado da 2 a 1000 facce.")
+async def k_dice(interaction: discord.Interaction, facce: app_commands.Range[int, 2, 1000] = 6):
+    await interaction.response.send_message(f"D{facce}: {random.randint(1, facce)}")
+
+@bot.tree.command(name="coin", description="Lancia una moneta.")
+async def k_coin(interaction: discord.Interaction):
+    await interaction.response.send_message(f"È uscito: {random.choice(['Testa', 'Croce'])}!")
+
+@bot.tree.command(name="choose", description="Sceglie casualmente tra opzioni separate da virgole.")
+async def k_choose(interaction: discord.Interaction, opzioni: str):
+    choices = [item.strip() for item in opzioni.split(",") if item.strip()]
+    if len(choices) < 2:
+        return await interaction.response.send_message("Inserisci almeno due opzioni separate da virgole.", ephemeral=True)
+    await interaction.response.send_message(f"Scelgo: {random.choice(choices)[:500]}")
+
+@bot.tree.command(name="magic-8ball", description="Chiedi un parere alla palla magica.")
+async def k_magic8(interaction: discord.Interaction, domanda: str):
+    answers = ["Sì, decisamente!", "È molto probabile.", "Le possibilità sono buone.", "Riprova più tardi.", "Non posso prevederlo.", "Meglio non contarci.", "I segnali non sono chiari."]
+    await interaction.response.send_message(f"{domanda[:400]}\n{random.choice(answers)}")
+
+@bot.tree.command(name="clear", description="Elimina da 1 a 100 messaggi (moderatori).")
+@app_commands.checks.has_permissions(manage_messages=True)
+async def k_clear(interaction: discord.Interaction, numero: app_commands.Range[int, 1, 100]):
+    if not isinstance(interaction.channel, discord.TextChannel):
+        return await interaction.response.send_message("Canale non supportato.", ephemeral=True)
+    await interaction.response.defer(ephemeral=True)
+    deleted = await interaction.channel.purge(limit=numero)
+    await interaction.followup.send(f"Eliminati {len(deleted)} messaggi.", ephemeral=True)
+
+@bot.tree.command(name="lock", description="Impedisce ai membri di scrivere nel canale.")
+@app_commands.checks.has_permissions(manage_channels=True)
+async def k_lock(interaction: discord.Interaction):
+    if not isinstance(interaction.channel, discord.TextChannel):
+        return await interaction.response.send_message("Canale non supportato.", ephemeral=True)
+    overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
+    overwrite.send_messages = False
+    await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite)
+    await interaction.response.send_message("Canale bloccato per @everyone.")
+
+@bot.tree.command(name="unlock", description="Ripristina la scrittura nel canale.")
+@app_commands.checks.has_permissions(manage_channels=True)
+async def k_unlock(interaction: discord.Interaction):
+    if not isinstance(interaction.channel, discord.TextChannel):
+        return await interaction.response.send_message("Canale non supportato.", ephemeral=True)
+    overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
+    overwrite.send_messages = None
+    await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite)
+    await interaction.response.send_message("Permessi di scrittura ripristinati.")
+
+@bot.tree.command(name="slowmode", description="Imposta la modalità lenta del canale.")
+@app_commands.checks.has_permissions(manage_channels=True)
+async def k_slowmode(interaction: discord.Interaction, secondi: app_commands.Range[int, 0, 21600]):
+    if not isinstance(interaction.channel, discord.TextChannel):
+        return await interaction.response.send_message("Canale non supportato.", ephemeral=True)
+    await interaction.channel.edit(slowmode_delay=secondi)
+    await interaction.response.send_message(f"Modalità lenta impostata a {secondi} secondi.")
+
 @setup_oryvex.error
 async def setup_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     if isinstance(error, app_commands.MissingPermissions):
